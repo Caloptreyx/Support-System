@@ -9,7 +9,7 @@ import DashboardSupportCreatePage from './pages/DashboardSupportCreatePage.tsx';
 import DashboardSupportTicketPage from './pages/DashboardSupportTicketPage.tsx';
 import DashboardSupportTicketsPage from './pages/DashboardSupportTicketsPage.tsx';
 
-class DevLuxxySupportSystemExtension extends Extension {
+class DevCaloptreyxSupportSystemExtension extends Extension {
   public cardConfigurationPage: FC | null = AdminSupportSettingsPage;
   public cardComponent: FC | null = null;
 
@@ -52,4 +52,4 @@ class DevLuxxySupportSystemExtension extends Extension {
   }
 }
 
-export default new DevLuxxySupportSystemExtension();
+export default new DevCaloptreyxSupportSystemExtension();

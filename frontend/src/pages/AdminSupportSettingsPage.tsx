@@ -282,7 +282,7 @@ export default function AdminSupportSettingsPage() {
           <Text fw={700}>Overview</Text>
           <Text c='dimmed' size='sm'>
             This page controls the support system extension configuration mounted at
-            `/admin/extensions/dev.luxxy.supportsystem`.
+            `/admin/extensions/dev.caloptreyx.supportsystem`.
           </Text>
 
           <SimpleGrid cols={{ base: 1, md: 2, xl: 4 }} mt='sm'>
