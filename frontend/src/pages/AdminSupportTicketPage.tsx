@@ -568,10 +568,10 @@ export default function AdminSupportTicketPage() {
                       value={
                         creatorAdminUserPath ? (
                           <SidebarValueLink to={creatorAdminUserPath}>
-                            {`${detail.ticket.creator.nameFirst} ${detail.ticket.creator.nameLast}`}
+                            {buildUserDisplayName(detail.ticket.creator)}
                           </SidebarValueLink>
                         ) : (
-                          `${detail.ticket.creator.nameFirst} ${detail.ticket.creator.nameLast}`
+                          buildUserDisplayName(detail.ticket.creator)
                         )
                       }
                     />

@@ -2,7 +2,7 @@
 name = "dev_caloptreyx_supportsystem"
 description = "Native Calagopus support ticket system"
 authors = ["Caloptreyx"]
-version = "1.2.0"
+version = "1.1.5"
 edition = { workspace = true }
 
 [dependencies]

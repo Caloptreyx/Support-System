@@ -17,7 +17,11 @@ use reqwest::Url;
 use serde_json::json;
 use shared::{
     State,
-    models::{ByUuid, Pagination, server::Server, user::User},
+    models::{
+        ByUuid, Pagination,
+        server::Server,
+        user::{PermissionManager, User},
+    },
     response::DisplayError,
 };
 use sqlx::{FromRow, Postgres, QueryBuilder};
@@ -207,6 +211,26 @@ struct TicketActor<'a> {
     actor_type: TicketActorType,
 }
 
+impl<'a> TicketActor<'a> {
+    fn new(user: &'a User, actor_type: TicketActorType) -> Self {
+        let full_name = format!(
+            "{} {}",
+            user.name_first.as_deref().unwrap_or_default(),
+            user.name_last.as_deref().unwrap_or_default()
+        );
+
+        Self {
+            user_uuid: Some(user.uuid),
+            username: user.username.as_str(),
+            display_name: match full_name.trim() {
+                "" => user.username.to_string(),
+                name => name.to_string(),
+            },
+            actor_type,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum AttachmentUrlScope {
     Client,
@@ -221,16 +245,16 @@ const SUMMARY_SELECT: &str = r#"
         t.priority,
         creator.uuid AS creator_uuid,
         creator.username AS creator_username,
-        creator.name_first AS creator_name_first,
-        creator.name_last AS creator_name_last,
+        COALESCE(creator.name_first, '') AS creator_name_first,
+        COALESCE(creator.name_last, '') AS creator_name_last,
         creator.admin AS creator_admin,
         category.uuid AS category_uuid,
         category.name AS category_name,
         category.color AS category_color,
         assignee.uuid AS assigned_user_uuid,
         assignee.username AS assigned_user_username,
-        assignee.name_first AS assigned_user_name_first,
-        assignee.name_last AS assigned_user_name_last,
+        COALESCE(assignee.name_first, '') AS assigned_user_name_first,
+        COALESCE(assignee.name_last, '') AS assigned_user_name_last,
         assignee.admin AS assigned_user_admin,
         t.linked_server_uuid,
         t.linked_server_snapshot_name,
@@ -264,16 +288,16 @@ const DETAIL_SELECT: &str = r#"
         t.metadata,
         creator.uuid AS creator_uuid,
         creator.username AS creator_username,
-        creator.name_first AS creator_name_first,
-        creator.name_last AS creator_name_last,
+        COALESCE(creator.name_first, '') AS creator_name_first,
+        COALESCE(creator.name_last, '') AS creator_name_last,
         creator.admin AS creator_admin,
         category.uuid AS category_uuid,
         category.name AS category_name,
         category.color AS category_color,
         assignee.uuid AS assigned_user_uuid,
         assignee.username AS assigned_user_username,
-        assignee.name_first AS assigned_user_name_first,
-        assignee.name_last AS assigned_user_name_last,
+        COALESCE(assignee.name_first, '') AS assigned_user_name_first,
+        COALESCE(assignee.name_last, '') AS assigned_user_name_last,
         assignee.admin AS assigned_user_admin,
         t.linked_server_uuid,
         t.linked_server_snapshot_name,
@@ -602,21 +626,15 @@ async fn load_attachment_bytes_from_storage(
                 .strip_prefix(&format!("{ATTACHMENT_STORAGE_PREFIX}/"))
                 .unwrap_or(storage_path);
 
-            let mut file = base_filesystem
-                .async_open(relative_path)
-                .await
-                .map_err(|err| {
-                    if err
-                        .downcast_ref::<std::io::Error>()
-                        .is_some_and(|io_error| io_error.kind() == std::io::ErrorKind::NotFound)
-                    {
-                        DisplayError::new("attachment not found")
-                            .with_status(axum::http::StatusCode::NOT_FOUND)
-                            .into()
-                    } else {
-                        err
-                    }
-                })?;
+            let mut file = match base_filesystem.async_open(relative_path).await {
+                Ok(file) => file,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(DisplayError::new("attachment not found")
+                        .with_status(axum::http::StatusCode::NOT_FOUND)
+                        .into());
+                }
+                Err(err) => return Err(err.into()),
+            };
 
             let mut bytes = Vec::new();
             file.read_to_end(&mut bytes).await?;
@@ -1290,7 +1308,12 @@ pub async fn list_categories(
 pub async fn list_staff_users(state: &State) -> Result<Vec<ApiTicketUserSummary>, anyhow::Error> {
     let rows = sqlx::query_as::<_, StaffUserRow>(
         r#"
-        SELECT DISTINCT users.uuid, users.username, users.name_first, users.name_last, users.admin
+        SELECT DISTINCT
+            users.uuid,
+            users.username,
+            COALESCE(users.name_first, '') AS name_first,
+            COALESCE(users.name_last, '') AS name_last,
+            users.admin
         FROM users
         LEFT JOIN roles ON roles.uuid = users.role_uuid
         WHERE users.admin = TRUE
@@ -1642,6 +1665,7 @@ pub async fn list_admin_tickets(
 pub async fn create_ticket(
     state: &State,
     user: &User,
+    permissions: &PermissionManager,
     request: ClientCreateTicketRequest,
     attachments: Vec<IncomingAttachmentUpload>,
 ) -> Result<ApiTicketDetail, anyhow::Error> {
@@ -1729,7 +1753,7 @@ pub async fn create_ticket(
     let linked_server: Option<Server> = if let Some(server_uuid) = request.server_uuid {
         let identifier = server_uuid.to_string();
         Some(
-            Server::by_user_identifier(&state.database, user, &identifier)
+            Server::by_user_identifier(&state.database, permissions, &identifier)
                 .await?
                 .ok_or_else(|| {
                     DisplayError::new("selected server was not found or is not accessible")
@@ -1785,14 +1809,7 @@ pub async fn create_ticket(
 
     let ticket_uuid: uuid::Uuid = sqlx::Row::try_get(&row, "uuid")?;
 
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Client,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Client);
 
     create_message_with_attachments(
         state,
@@ -1969,14 +1986,7 @@ pub async fn add_client_reply(
 
     let message = normalize_body(body);
     ensure_message_or_attachments(&message, &attachments, "reply cannot be empty")?;
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Client,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Client);
 
     create_message_with_attachments(
         state,
@@ -2049,14 +2059,7 @@ pub async fn update_client_ticket_status(
     let detail = get_client_ticket_detail(state, user, ticket_uuid).await?;
     let normalized = normalize_status(status)?;
 
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Client,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Client);
 
     match normalized {
         "closed" => {
@@ -2152,14 +2155,7 @@ pub async fn add_admin_message(
     let previous_detail = get_admin_ticket_detail(state, ticket_uuid).await?;
     let message = normalize_body(body);
     ensure_message_or_attachments(&message, &attachments, "message cannot be empty")?;
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     create_message_with_attachments(
         state,
@@ -2265,14 +2261,7 @@ pub async fn update_admin_ticket_status(
 ) -> Result<ApiTicketDetail, anyhow::Error> {
     let previous_detail = get_admin_ticket_detail(state, ticket_uuid).await?;
     let normalized = normalize_status(status)?;
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     let (closed_at, closed_by_user_uuid) = if normalized == TicketStatus::Closed.as_str() {
         (Some(Utc::now().naive_utc()), Some(user.uuid))
@@ -2347,14 +2336,7 @@ pub async fn assign_ticket(
         None
     };
 
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     sqlx::query(
         r#"
@@ -2427,14 +2409,7 @@ pub async fn update_ticket_priority(
 ) -> Result<ApiTicketDetail, anyhow::Error> {
     let _ = get_admin_ticket_detail(state, ticket_uuid).await?;
     let normalized = normalize_priority(priority)?;
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     sqlx::query(
         r#"
@@ -2478,14 +2453,7 @@ pub async fn update_ticket_category(
         None
     };
 
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     sqlx::query(
         r#"
@@ -2521,14 +2489,7 @@ pub async fn soft_delete_ticket(
     ticket_uuid: uuid::Uuid,
 ) -> Result<(), anyhow::Error> {
     let detail = get_admin_ticket_detail(state, ticket_uuid).await?;
-    let actor = TicketActor {
-        user_uuid: Some(user.uuid),
-        username: user.username.as_str(),
-        display_name: format!("{} {}", user.name_first.as_deref().unwrap_or(""), user.name_last.as_deref().unwrap_or(""))
-            .trim()
-            .to_string(),
-        actor_type: TicketActorType::Staff,
-    };
+    let actor = TicketActor::new(user, TicketActorType::Staff);
 
     let rows_affected = sqlx::query(
         r#"

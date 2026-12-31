@@ -120,7 +120,8 @@ mod create_ticket {
                 .ok();
         }
 
-        let ticket = manager::create_ticket(&state, &user, request, Vec::new()).await?;
+        let ticket =
+            manager::create_ticket(&state, &user, &permissions, request, Vec::new()).await?;
 
         activity_logger
             .log(
@@ -163,6 +164,7 @@ mod create_ticket_upload {
         let ticket = manager::create_ticket(
             &state,
             &user,
+            &permissions,
             ClientCreateTicketRequest {
                 server_uuid: form.server_uuid,
                 category_uuid: form.category_uuid,
