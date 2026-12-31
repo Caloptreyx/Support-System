@@ -1,7 +1,7 @@
 import { Group, Stack, Text } from '@mantine/core';
 import { useRef } from 'react';
-import Button from '@/elements/Button.tsx';
-import { bytesToString } from '@/lib/size.ts';
+import Button from '@/elements/buttons/Button.tsx';
+import { bytesToString } from '@/lib/format/size.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import {
   classifySupportAttachmentType,

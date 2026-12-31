@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/api/axios.ts';
-import { parseFromApi, parsePaginationFromApi, serializeForApi } from '@/lib/api-transform.ts';
+import { parseFromApi, parsePaginationFromApi, serializeForApi } from '@/lib/serialization/api-transform.ts';
 import type {
   AdminTicketBootstrap,
   AdminTicketSettingsDetail,

@@ -1,4 +1,4 @@
-import Badge from '@/elements/Badge.tsx';
+import Badge from '@/elements/data-display/Badge.tsx';
 import { humanizeTicketStatus, ticketStatusColor } from '../helpers/tickets.ts';
 
 export default function TicketStatusBadge({ status }: { status: string }) {

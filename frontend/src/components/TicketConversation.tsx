@@ -1,6 +1,6 @@
 import { Avatar, Group, Stack, Text } from '@mantine/core';
-import Badge from '@/elements/Badge.tsx';
-import Card from '@/elements/Card.tsx';
+import Badge from '@/elements/data-display/Badge.tsx';
+import Card from '@/elements/data-display/Card.tsx';
 import type { TicketMessage } from '../types/index.ts';
 import { formatTicketDateTime, humanizeTicketActor } from '../helpers/tickets.ts';
 import SupportMessageAttachments from './SupportMessageAttachments.tsx';

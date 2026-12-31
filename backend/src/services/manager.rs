@@ -562,7 +562,7 @@ fn to_client_server_option(server: Server) -> ApiTicketServerOption {
         uuid_short: server.uuid_short,
         name: server.name.to_string(),
         owner_username: server.owner.username.to_string(),
-        nest_name: server.nest.name.to_string(),
+        nest_name: server.egg.nest.name.to_string(),
         egg_name: server.egg.name.to_string(),
         is_suspended: server.suspended,
         status: server.status.map(|status| match status {
@@ -650,8 +650,8 @@ async fn load_attachment_bytes_from_storage(
             ..
         } => {
             let credentials = aws_sdk_s3::config::Credentials::new(
-                access_key.as_str(),
-                secret_key.as_str(),
+                access_key.expose(),
+                secret_key.expose(),
                 None,
                 None,
                 "calagopus-static",
@@ -1229,7 +1229,7 @@ fn server_snapshot_metadata(server: &Server) -> serde_json::Value {
         "egg": {
             "uuid": server.egg.uuid,
             "name": server.egg.name,
-            "nest": server.nest.name,
+            "nest": server.egg.nest.name,
         },
         "allocation": server.allocation.as_ref().map(|allocation| json!({
             "uuid": allocation.uuid,

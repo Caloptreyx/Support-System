@@ -1,5 +1,5 @@
 import { Stack, Text } from '@mantine/core';
-import Card from '@/elements/Card.tsx';
+import Card from '@/elements/data-display/Card.tsx';
 import type { TicketLinkedServer } from '../types/index.ts';
 import { describeLinkedServer, humanizeTicketStatus } from '../helpers/tickets.ts';
 

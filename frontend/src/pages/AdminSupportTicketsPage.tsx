@@ -2,13 +2,13 @@ import { Group, Select as MantineSelect, SimpleGrid, Stack, Text } from '@mantin
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/Button.tsx';
-import Card from '@/elements/Card.tsx';
+import Button from '@/elements/buttons/Button.tsx';
+import Card from '@/elements/data-display/Card.tsx';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
-import ScreenBlock from '@/elements/ScreenBlock.tsx';
-import Spinner from '@/elements/Spinner.tsx';
-import Table, { TableData, TableRow } from '@/elements/Table.tsx';
+import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
+import Spinner from '@/elements/feedback/Spinner.tsx';
+import Table, { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import type { AdminTicketBootstrap, Paginated, TicketSummary } from '../types/index.ts';
