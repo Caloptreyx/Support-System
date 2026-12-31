@@ -2,12 +2,12 @@ import { Divider, Group, Select as MantineSelect, Stack, Text, Title } from '@ma
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/Button.tsx';
-import Card from '@/elements/Card.tsx';
+import Button from '@/elements/buttons/Button.tsx';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
+import Card from '@/elements/data-display/Card.tsx';
+import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
+import Spinner from '@/elements/feedback/Spinner.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ScreenBlock from '@/elements/ScreenBlock.tsx';
-import Spinner from '@/elements/Spinner.tsx';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import type { AdminTicketBootstrap, TicketDetail } from '../types/index.ts';

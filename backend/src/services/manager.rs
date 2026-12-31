@@ -19,6 +19,7 @@ use shared::{
     State,
     models::{
         ByUuid, Pagination,
+        nest::Nest,
         server::Server,
         user::{PermissionManager, User},
     },
@@ -556,13 +557,13 @@ fn to_ticket_audit(row: TicketAuditRow) -> ApiTicketAuditEvent {
     }
 }
 
-fn to_client_server_option(server: Server) -> ApiTicketServerOption {
+fn to_client_server_option(server: Server, nest_name: String) -> ApiTicketServerOption {
     ApiTicketServerOption {
         uuid: server.uuid,
         uuid_short: server.uuid_short,
         name: server.name.to_string(),
         owner_username: server.owner.username.to_string(),
-        nest_name: server.nest.name.to_string(),
+        nest_name,
         egg_name: server.egg.name.to_string(),
         is_suspended: server.suspended,
         status: server.status.map(|status| match status {
@@ -649,9 +650,11 @@ async fn load_attachment_bytes_from_storage(
             path_style,
             ..
         } => {
+            let access_key = serde_json::to_value(access_key)?;
+            let secret_key = serde_json::to_value(secret_key)?;
             let credentials = aws_sdk_s3::config::Credentials::new(
-                access_key.as_str(),
-                secret_key.as_str(),
+                access_key.as_str().unwrap_or_default(),
+                secret_key.as_str().unwrap_or_default(),
                 None,
                 None,
                 "calagopus-static",
@@ -1205,7 +1208,14 @@ async fn ensure_staff_candidate(
     Ok(user)
 }
 
-fn server_snapshot_metadata(server: &Server) -> serde_json::Value {
+async fn server_nest_name(state: &State, server: &Server) -> Result<String, anyhow::Error> {
+    Ok(Nest::by_uuid_cached(&state.database, server.egg.nest.uuid)
+        .await?
+        .name
+        .to_string())
+}
+
+fn server_snapshot_metadata(server: &Server, nest_name: &str) -> serde_json::Value {
     json!({
         "uuid": server.uuid,
         "uuidShort": server.uuid_short,
@@ -1229,7 +1239,7 @@ fn server_snapshot_metadata(server: &Server) -> serde_json::Value {
         "egg": {
             "uuid": server.egg.uuid,
             "name": server.egg.name,
-            "nest": server.nest.name,
+            "nest": nest_name,
         },
         "allocation": server.allocation.as_ref().map(|allocation| json!({
             "uuid": allocation.uuid,
@@ -1249,15 +1259,17 @@ pub async fn get_client_bootstrap(
     let categories = list_categories(state, true).await?;
     let servers = Server::by_user_uuid_with_pagination(&state.database, user.uuid, 1, 10_000, None)
         .await?
-        .data
-        .into_iter()
-        .map(to_client_server_option)
-        .collect();
+        .data;
+    let mut server_options = Vec::with_capacity(servers.len());
+    for server in servers {
+        let nest_name = server_nest_name(state, &server).await?;
+        server_options.push(to_client_server_option(server, nest_name));
+    }
 
     Ok(ClientTicketBootstrapResponse {
         settings,
         categories,
-        servers,
+        servers: server_options,
     })
 }
 
@@ -1764,9 +1776,10 @@ pub async fn create_ticket(
     };
 
     let metadata = if let Some(server) = linked_server.as_ref() {
+        let nest_name = server_nest_name(state, server).await?;
         json!({
             "client": client_metadata,
-            "server": server_snapshot_metadata(server),
+            "server": server_snapshot_metadata(server, &nest_name),
         })
     } else {
         json!({

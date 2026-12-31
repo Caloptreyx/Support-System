@@ -1,8 +1,8 @@
 import { Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import Button from '@/elements/Button.tsx';
+import Button from '@/elements/buttons/Button.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
-import { bytesToString } from '@/lib/size.ts';
+import { bytesToString } from '@/lib/format/size.ts';
 import type { TicketAttachment } from '../types/index.ts';
 import { isImageAttachment, isVideoAttachment } from '../helpers/attachments.ts';
 

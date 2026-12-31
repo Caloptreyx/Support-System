@@ -1,4 +1,4 @@
-import { bytesToString } from '@/lib/size.ts';
+import { bytesToString } from '@/lib/format/size.ts';
 import type { TicketAttachment } from '../types/index.ts';
 
 export const SUPPORT_MAX_ATTACHMENTS_PER_MESSAGE = 5;
