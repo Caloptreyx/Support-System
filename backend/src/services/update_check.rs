@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use shared::{State, extensions::ExtensionUpdateInfo};
 
 const REPO: &str = "Caloptreyx/Support-System";
-const CACHE_KEY: &str = "dev.caloptreyx.supportsystem::latest-release";
+const CACHE_KEY: &str = "dev.luxxy.supportsystem::latest-release";
 const CACHE_TTL_SECONDS: u64 = 60 * 60;
 
 #[derive(Clone, Serialize, Deserialize)]

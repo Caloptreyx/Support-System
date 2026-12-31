@@ -13,14 +13,14 @@ Calagopus support ticket extension for client-to-staff support workflows.
 
 ## Included
 
-- Backend extension: `backend-extensions/dev_caloptreyx_supportsystem`
-- Frontend extension: `frontend/extensions/dev_caloptreyx_supportsystem`
-- Extension migrations: `database/extension-migrations/dev_caloptreyx_supportsystem`
+- Backend extension: `backend-extensions/dev_luxxy_supportsystem`
+- Frontend extension: `frontend/extensions/dev_luxxy_supportsystem`
+- Extension migrations: `database/extension-migrations/dev_luxxy_supportsystem`
 
 ## Admin Pages
 
 - Ticket queue: `/admin/support`
-- Extension settings: `/admin/extensions/dev.caloptreyx.supportsystem`
+- Extension settings: `/admin/extensions/dev.luxxy.supportsystem`
 
 ## Notes
 
@@ -31,5 +31,5 @@ Calagopus support ticket extension for client-to-staff support workflows.
 ## Dev Check
 
 ```bash
-SQLX_OFFLINE=true cargo check -p dev_caloptreyx_supportsystem
+SQLX_OFFLINE=true cargo check -p dev_luxxy_supportsystem
 ```

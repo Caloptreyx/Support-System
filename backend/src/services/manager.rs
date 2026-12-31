@@ -594,7 +594,7 @@ fn ensure_message_or_attachments(
     Ok(())
 }
 
-const ATTACHMENT_STORAGE_PREFIX: &str = "privatedata/extensions/dev.caloptreyx.supportsystem";
+const ATTACHMENT_STORAGE_PREFIX: &str = "privatedata/extensions/dev.luxxy.supportsystem";
 
 fn build_attachment_storage_path(
     ticket_uuid: uuid::Uuid,

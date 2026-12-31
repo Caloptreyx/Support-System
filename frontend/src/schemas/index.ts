@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Mirrors the Api* structs in backend-extensions/dev_caloptreyx_supportsystem/src/models.rs.
+// Mirrors the Api* structs in backend-extensions/dev_luxxy_supportsystem/src/models.rs.
 // Field names are camelCase here; parseFromApi/serializeForApi remap to/from the
 // backend's snake_case wire format.
 

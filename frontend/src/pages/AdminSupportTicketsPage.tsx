@@ -145,11 +145,7 @@ export default function AdminSupportTicketsPage() {
       <Stack gap='md'>
         {(canManageSettings || canManageCategories) && (
           <Group justify='flex-end'>
-            <Button
-              variant='light'
-              color='gray'
-              onClick={() => navigate('/admin/extensions/dev.caloptreyx.supportsystem')}
-            >
+            <Button variant='light' color='gray' onClick={() => navigate('/admin/extensions/dev.luxxy.supportsystem')}>
               Extension Settings
             </Button>
           </Group>
